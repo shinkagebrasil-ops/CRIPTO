@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#0a0a0b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Shin Kage Cripto">
+    <title>SHIN KAGE CRIPTO</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+        
+        body { 
+            font-family: 'Inter', system_ui, sans-serif; 
+            padding-top: var(--safe-area-top);
+            padding-bottom: var(--safe-area-bottom);
+        }
+        
+        .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; }
+
+        .power-btn {
+            width: 170px;
+            height: 170px;
+            border-radius: 9999px;
+            transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+        }
+
+        .power-btn.off {
+            background: linear-gradient(145deg, #ef4444, #b91c1c);
+        }
+
+        .power-btn.on {
+            background: linear-gradient(145deg, #22c55e, #15803d);
+            box-shadow: 0 0 0 12px rgba(16, 185, 129, 0.25),
+                        0 25px 50px -12px rgb(0 0 0 / 0.4);
+        }
+
+        .ptt-main {
+            width: 210px;
+            height: 210px;
+            border-radius: 9999px;
+            transition: all 0.05s ease;
+            box-shadow: 0 0 0 1px #450a0a,
+                        0 30px 60px -15px rgb(0 0 0 / 0.5),
+                        inset 0 2px 0 rgba(255,255,255,0.2);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .ptt-main.transmitting {
+            background: linear-gradient(145deg, #166534, #14532d);
+            box-shadow: 0 0 0 1px #052e16,
+                        0 0 80px rgba(34, 197, 94, 0.95),
+                        0 0 0 14px rgba(34, 197, 94, 0.2),
+                        inset 0 2px 0 rgba(255,255,255,0.35);
+            animation: ptt-pulse 1.1s infinite ease-in-out;
+            transform: scale(0.985);
+        }
+
+        .app-container {
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .safe-bottom {
+            padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200 min-h-screen">
+
+    <div class="app-container px-5 pt-6 pb-8 safe-bottom">
+        
+        <!-- HEADER -->
+        <div class="flex items-center justify-between mb-6 px-1">
+            <div class="flex items-center gap-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-red-800 flex items-center justify-center ring-1 ring-red-900">
+                    <i class="fa-solid fa-user-secret text-white text-3xl"></i>
+                </div>
+                <div>
+                    <div class="font-display text-3xl tracking-tighter font-semibold">SHIN KAGE</div>
+                    <div class="text-[10px] text-red-500 font-mono tracking-[3px] -mt-1">CRIPTO</div>
+                </div>
+            </div>
+            
+            <div>
+                <div id="status-pill" 
+                     class="inline-flex items-center gap-x-2 px-4 py-1.5 rounded-3xl bg-zinc-900 border border-zinc-800 text-xs font-medium">
+                    <i class="fa-solid fa-power-off text-red-500"></i>
+                    <span id="status-text" class="text-red-400">OFFLINE</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TITLE -->
+        <div class="text-center mb-7">
+            <h1 class="font-display text-5xl tracking-tighter font-semibold mb-1">Cripto</h1>
+            <p class="text-zinc-400">Aperte Ligar. Fale. Seguro.</p>
+            
+            <div class="mt-3 inline-flex items-center gap-x-2 text-xs px-3 py-1 rounded-2xl bg-emerald-950/40 text-emerald-400 border border-emerald-900">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Criptografia E2E automática</span>
+            </div>
+        </div>
+
+        <!-- POWER BUTTON -->
+        <div class="flex justify-center mb-7">
+            <button id="power-btn"
+                    onclick="togglePower()"
+                    class="power-btn off flex flex-col items-center justify-center text-white shadow-2xl active:scale-[0.985]">
+                <div class="text-center">
+                    <i id="power-icon" class="fa-solid fa-power-off text-6xl mb-2"></i>
+                    <div id="power-text" class="font-display text-2xl font-bold tracking-tighter">LIGAR</div>
+                    <div class="text-xs text-red-200/70 -mt-1 tracking-widest">RÁDIO</div>
+                </div>
+            </button>
+        </div>
+
+        <!-- STATUS -->
+        <div class="text-center mb-5">
+            <div id="connection-status" class="text-sm font-medium text-zinc-400">
+                Toque em Ligar para conectar
+            </div>
+            <div id="crypto-badge" class="hidden mt-2 text-[10px] px-3 py-px rounded-full bg-emerald-900/30 text-emerald-400 inline-block">
+                CRIPTOGRAFIA E2E ATIVA
+            </div>
+        </div>
+
+        <!-- PTT BUTTON -->
+        <div class="flex justify-center mb-6">
+            <button id="ptt-button"
+                    onmousedown="startPTT()"
+                    onmouseup="stopPTT()"
+                    onmouseleave="stopPTT()"
+                    ontouchstart="startPTT(event)"
+                    ontouchend="stopPTT(event)"
+                    disabled
+                    class="ptt-main bg-zinc-800 flex flex-col items-center justify-center text-white disabled:opacity-40 disabled:cursor-not-allowed">
+                <i id="ptt-icon" class="fa-solid fa-microphone text-6xl mb-2 transition-all"></i>
+                <div id="ptt-main-text" class="font-display text-3xl font-bold tracking-tighter">PTT</div>
+                <div id="ptt-sub-text" class="text-xs text-white/60 -mt-1 tracking-[1.5px]">SEGURE E FALE</div>
+            </button>
+        </div>
+
+        <!-- INSTALL BUTTON (PWA) -->
+        <div class="flex justify-center mb-4">
+            <button id="install-btn"
+                    onclick="installPWA()"
+                    class="hidden px-6 py-2.5 text-sm rounded-3xl border border-emerald-700 text-emerald-400 hover:bg-emerald-950 flex items-center gap-x-2">
+                <i class="fa-solid fa-download"></i>
+                <span>Instalar no Celular</span>
+            </button>
+        </div>
+
+        <div class="text-center text-xs text-zinc-500">
+            Comunicação criptografada • Funciona offline após instalar
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+        // SHIN KAGE CRIPTO - PWA Ready (Corrigido - Áudio real)
+        let deferredPrompt;
+        let peer = null;
+        let conn = null;
+        let currentCall = null;
+        let localStream = null;
+        let localAudioTrack = null;
+        let audioContext = null;
+        let isTransmitting = false;
+        let isOnline = false;
+        let myCodename = '';
+        let connectedOperators = []; // Lista de operadores no canal
+
+        const powerBtn = document.getElementById('power-btn');
+        const powerIcon = document.getElementById('power-icon');
+        const powerText = document.getElementById('power-text');
+        const statusText = document.getElementById('status-text');
+        const statusPill = document.getElementById('status-pill');
+        const connectionStatus = document.getElementById('connection-status');
+        const cryptoBadge = document.getElementById('crypto-badge');
+        const pttButton = document.getElementById('ptt-button');
+        const installBtn = document.getElementById('install-btn');
+
+        // PWA Install
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+        });
+
+        function installPWA() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                deferredPrompt = null;
+                installBtn.classList.add('hidden');
+            });
+        }
+
+        // Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            });
+        }
+
+        async function initMedia() {
+            if (localStream) return true;
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 48000 }
+                });
+                localAudioTrack = localStream.getAudioTracks()[0];
+                return true;
+            } catch (e) {
+                alert('Permita o acesso ao microfone.');
+                return false;
+            }
+        }
+
+        function playChirp(type = 'start') {
+            try {
+                if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.type = type === 'start' ? 'sawtooth' : 'sine';
+                osc.frequency.value = type === 'start' ? 1220 : 680;
+                gain.gain.value = 0.2;
+                const dur = type === 'start' ? 0.07 : 0.1;
+                osc.connect(gain); gain.connect(audioContext.destination);
+                osc.start();
+                gain.gain.linearRampToValueAtTime(0.001, audioContext.currentTime + dur);
+                setTimeout(() => osc.stop(), dur * 1000);
+            } catch(e){}
+        }
+
+        async function togglePower() {
+            if (!isOnline) {
+                // Pergunta se quer criar ou entrar em canal
+                const action = confirm(
+                    "Deseja CRIAR um novo canal?\n\n" +
+                    "• Clique em OK para CRIAR novo canal\n" +
+                    "• Clique em Cancelar para ENTRAR em um canal existente"
+                );
+
+                if (action) {
+                    await connectToShinKage(); // Cria novo canal com código curto
+                } else {
+                    await joinExistingChannel(); // Entra em canal existente
+                }
+            } else {
+                disconnectFromShinKage();
+            }
+        }
+
+        async function connectToShinKage() {
+            // Pede codinome
+            if (!myCodename) {
+                myCodename = prompt('Digite seu CODINOME (ex: Águia-1, Sombra, Viper):') || 'Operador';
+            }
+
+            connectionStatus.textContent = 'Criando canal seguro...';
+            const success = await initMedia();
+            if (!success) return;
+
+            // Gera código curto de 4 dígitos
+            const shortCode = Math.floor(1000 + Math.random() * 9000).toString();
+            const peerId = `shin-kage-${shortCode}`;
+
+            peer = new Peer(peerId);
+
+            peer.on('open', (id) => {
+                // Mostra o canal + codinome de forma clara
+                connectionStatus.innerHTML = `
+                    <div style="font-size: 1rem; margin-bottom: 2px;">CANAL</div>
+                    <div style="font-size: 2.4rem; font-weight: 700; letter-spacing: 6px; color: #4ade80; line-height: 1;">${shortCode}</div>
+                    <div style="margin-top: 8px; font-size: 0.85rem;">
+                        Seu codinome: <strong>${myCodename}</strong><br>
+                        <span style="opacity: 0.7; font-size: 0.75rem;">Compartilhe o número do canal</span>
+                    </div>
+                `;
+
+                // Adiciona você mesmo na lista
+                connectedOperators = [{ id: peer.id, codename: myCodename, isMe: true }];
+                updateOperatorsList();
+            });
+
+            // Quando alguém se conecta
+            peer.on('connection', (incomingConn) => {
+                conn = incomingConn;
+                isOnline = true;
+                updateUIOnline();
+
+                // Envia meu codinome para o novo operador
+                setTimeout(() => {
+                    if (conn && conn.open) {
+                        conn.send(JSON.stringify({
+                            type: 'identify',
+                            codename: myCodename,
+                            timestamp: Date.now()
+                        }));
+                    }
+                }, 300);
+
+                conn.on('data', (data) => {
+                    handleIncomingMessage(data);
+                });
+
+                conn.on('close', () => {
+                    if (isOnline) disconnectFromShinKage();
+                });
+            });
+
+            // Recebe chamadas de áudio
+            peer.on('call', (call) => {
+                if (localStream) {
+                    call.answer(localStream);
+                    currentCall = call;
+                    setupCallEvents(call);
+                }
+            });
+
+            peer.on('error', (err) => {
+                console.error(err);
+                if (err.type === 'unavailable-id') {
+                    connectionStatus.textContent = 'Canal ocupado. Gere um novo canal.';
+                } else {
+                    connectionStatus.textContent = 'Erro na conexão.';
+                }
+            });
+        }
+
+        // Função para entrar em um canal existente (com codinome)
+        async function joinExistingChannel() {
+            const shortCode = prompt('Digite o número do CANAL (4 dígitos):');
+            if (!shortCode || shortCode.length !== 4) {
+                alert('Código inválido. Deve conter exatamente 4 dígitos.');
+                return;
+            }
+
+            if (!myCodename) {
+                myCodename = prompt('Digite seu CODINOME:') || 'Operador';
+            }
+
+            const success = await initMedia();
+            if (!success) return;
+
+            const targetPeerId = `shin-kage-${shortCode}`;
+
+            peer = new Peer(); // ID aleatório para quem entra
+
+            peer.on('open', () => {
+                conn = peer.connect(targetPeerId, { reliable: true });
+
+                conn.on('open', () => {
+                    isOnline = true;
+                    updateUIOnline();
+                    connectionStatus.innerHTML = `
+                        <div>Conectado no CANAL <strong>${shortCode}</strong></div>
+                        <div style="margin-top:4px; font-size:0.9rem;">Codinome: <strong>${myCodename}</strong></div>
+                    `;
+
+                    // Envia meu codinome
+                    setTimeout(() => {
+                        if (conn && conn.open) {
+                            conn.send(JSON.stringify({
+                                type: 'identify',
+                                codename: myCodename
+                            }));
+                        }
+                    }, 400);
+                });
+
+                conn.on('data', (data) => {
+                    handleIncomingMessage(data);
+                });
+
+                conn.on('close', () => {
+                    if (isOnline) disconnectFromShinKage();
+                });
+            });
+
+            peer.on('call', (call) => {
+                if (localStream) {
+                    call.answer(localStream);
+                    currentCall = call;
+                    setupCallEvents(call);
+                }
+            });
+
+            peer.on('error', () => {
+                connectionStatus.textContent = 'Não foi possível entrar no canal.';
+            });
+        }
+
+        function setupCallEvents(call) {
+            call.on('stream', (remoteStream) => {
+                let audio = document.getElementById('remote-audio');
+                if (!audio) {
+                    audio = document.createElement('audio');
+                    audio.id = 'remote-audio';
+                    audio.autoplay = true;
+                    document.body.appendChild(audio);
+                }
+                audio.srcObject = remoteStream;
+            });
+
+            call.on('close', () => {
+                currentCall = null;
+            });
+        }
+
+        // Processa mensagens recebidas (incluindo identificação de codinome)
+        function handleIncomingMessage(data) {
+            try {
+                const msg = JSON.parse(data);
+
+                if (msg.type === 'identify' && msg.codename) {
+                    // Adiciona operador na lista
+                    const exists = connectedOperators.find(op => op.codename === msg.codename);
+                    if (!exists) {
+                        connectedOperators.push({
+                            codename: msg.codename,
+                            isMe: false
+                        });
+                        updateOperatorsList();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // Atualiza a lista visual de operadores no canal (versão melhorada)
+        function updateOperatorsList() {
+            let listContainer = document.getElementById('operators-list');
+
+            if (!listContainer) {
+                listContainer = document.createElement('div');
+                listContainer.id = 'operators-list';
+                listContainer.style.cssText = `
+                    margin-top: 14px; 
+                    padding: 10px 14px; 
+                    background: #111113; 
+                    border: 1px solid #27272a; 
+                    border-radius: 12px; 
+                    font-size: 0.85rem;
+                    max-width: 280px;
+                    margin-left: auto;
+                    margin-right: auto;
+                `;
+                connectionStatus.parentNode.appendChild(listContainer);
+            }
+
+            let html = `
+                <div style="font-weight: 700; color: #4ade80; margin-bottom: 6px; font-size: 0.8rem; letter-spacing: 1px;">
+                    OPERADORES CONECTADOS (${connectedOperators.length})
+                </div>
+            `;
+
+            connectedOperators.forEach((op, index) => {
+                const isYou = op.isMe ? ' <span style="color:#4ade80; font-size:0.7rem;">(Você)</span>' : '';
+                html += `
+                    <div style="padding: 3px 0; display: flex; align-items: center; gap: 8px;">
+                        <span style="color: #4ade80; font-size: 0.7rem;">${index + 1}.</span> 
+                        <span style="font-weight: 500;">${op.codename}</span> 
+                        ${isYou}
+                    </div>
+                `;
+            });
+
+            listContainer.innerHTML = html;
+        }
+
+        function disconnectFromShinKage() {
+            isOnline = false;
+
+            if (currentCall) { try { currentCall.close(); } catch(e){} currentCall = null; }
+            if (conn) { try { conn.close(); } catch(e){} conn = null; }
+            if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+            if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+
+            updateUIOffline();
+        }
+
+        function updateUIOnline() {
+            powerBtn.classList.remove('off');
+            powerBtn.classList.add('on');
+            powerIcon.classList.remove('fa-power-off');
+            powerIcon.classList.add('fa-check-circle');
+            powerText.textContent = 'DESLIGAR';
+
+            statusPill.className = 'inline-flex items-center gap-x-2 px-4 py-1.5 rounded-3xl bg-emerald-900/30 border border-emerald-700 text-xs font-medium';
+            statusText.textContent = 'ONLINE';
+            statusText.className = 'text-emerald-400';
+
+            connectionStatus.innerHTML = 'Conectado • Canal Seguro';
+            cryptoBadge.classList.remove('hidden');
+
+            pttButton.disabled = false;
+            pttButton.classList.remove('bg-zinc-800');
+            pttButton.classList.add('bg-red-600');
+        }
+
+        function updateUIOffline() {
+            powerBtn.classList.remove('on');
+            powerBtn.classList.add('off');
+            powerIcon.classList.remove('fa-check-circle');
+            powerIcon.classList.add('fa-power-off');
+            powerText.textContent = 'LIGAR';
+
+            statusPill.className = 'inline-flex items-center gap-x-2 px-4 py-1.5 rounded-3xl bg-zinc-900 border border-zinc-800 text-xs font-medium';
+            statusText.textContent = 'OFFLINE';
+            statusText.className = 'text-red-400';
+
+            connectionStatus.textContent = 'Toque em Ligar para conectar';
+            cryptoBadge.classList.add('hidden');
+
+            pttButton.disabled = true;
+            pttButton.classList.remove('bg-red-600', 'transmitting');
+            pttButton.classList.add('bg-zinc-800');
+        }
+
+        function startPTT(e) {
+            if (e) e.preventDefault();
+            if (!isOnline || !localAudioTrack || !peer) return;
+
+            isTransmitting = true;
+            localAudioTrack.enabled = true;
+
+            pttButton.classList.add('transmitting');
+            pttButton.style.background = 'linear-gradient(145deg, #166534, #14532d)';
+
+            const icon = document.getElementById('ptt-icon');
+            const mainText = document.getElementById('ptt-main-text');
+            const subText = document.getElementById('ptt-sub-text');
+
+            if (icon) icon.className = 'fa-solid fa-broadcast-tower text-6xl mb-2 text-emerald-300';
+            if (mainText) { mainText.textContent = 'TRANSMITINDO'; mainText.classList.add('text-emerald-300'); }
+            if (subText) { subText.textContent = 'ENVIANDO ÁUDIO • E2E'; subText.classList.add('text-emerald-400'); }
+
+            // Inicia chamada de áudio real se ainda não existir
+            if (!currentCall && conn && conn.peer) {
+                currentCall = peer.call(conn.peer, localStream);
+                setupCallEvents(currentCall);
+            }
+
+            if (conn && conn.open) {
+                conn.send(JSON.stringify({ type: 'ptt_start', timestamp: Date.now() }));
+            }
+
+            playChirp('start');
+        }
+
+        function stopPTT(e) {
+            if (e) e.preventDefault();
+            if (!isTransmitting) return;
+
+            isTransmitting = false;
+            if (localAudioTrack) localAudioTrack.enabled = false;
+
+            pttButton.classList.remove('transmitting');
+            pttButton.style.background = '';
+
+            const icon = document.getElementById('ptt-icon');
+            const mainText = document.getElementById('ptt-main-text');
+            const subText = document.getElementById('ptt-sub-text');
+
+            if (icon) icon.className = 'fa-solid fa-microphone text-6xl mb-2';
+            if (mainText) { mainText.textContent = 'PTT'; mainText.classList.remove('text-emerald-300'); }
+            if (subText) { subText.textContent = 'SEGURE E FALE'; subText.classList.remove('text-emerald-400'); }
+
+            if (conn && conn.open) {
+                conn.send(JSON.stringify({ type: 'ptt_stop', timestamp: Date.now() }));
+            }
+
+            // Fecha a chamada de áudio ao soltar PTT (para economizar recursos)
+            if (currentCall) {
+                currentCall.close();
+                currentCall = null;
+            }
+
+            playChirp('end');
+        }
+
+        function initApp() {
+            console.log('%c[Shin Kage Cripto] App iniciado', 'color:#166534');
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
